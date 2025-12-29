@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice API Comparison Playground</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        .controls {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 12px 24px;
+            margin: 0 10px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .start-btn {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .start-btn:hover {
+            background: #45a049;
+        }
+
+        .stop-btn {
+            background: #f44336;
+            color: white;
+        }
+
+        .stop-btn:hover {
+            background: #da190b;
+        }
+
+        .clear-btn {
+            background: #2196F3;
+            color: white;
+        }
+
+        .clear-btn:hover {
+            background: #0b7dda;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .comparison-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .service-panel {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            background: #fafafa;
+        }
+
+        .service-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .service-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status.connected {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .status.disconnected {
+            background: #f44336;
+            color: white;
+        }
+
+        .status.processing {
+            background: #ff9800;
+            color: white;
+        }
+
+        .transcript-area {
+            height: 350px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            background: #ffffff;
+            overflow-y: auto;
+            font-size: 16px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            position: relative;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .transcript-final {
+            color: #2c3e50;
+        }
+
+        .transcript-interim {
+            color: #95a5a6;
+            font-style: italic;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1em;
+            background: #3498db;
+            margin-left: 2px;
+            animation: blink 1s infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .stats {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .speed-comparison {
+            grid-column: 1 / -1;
+            background: #f0f8ff;
+            border: 1px solid #b0d4ff;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .speed-results {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+        }
+
+        .speed-item {
+            text-align: center;
+        }
+
+        .speed-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2196F3;
+        }
+
+        .speed-label {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .error {
+            color: #f44336;
+            background: #ffebee;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            border-left: 4px solid #f44336;
+        }
+
+        @media (max-width: 768px) {
+            .comparison-container {
+                grid-template-columns: 1fr;
+            }
+
+            .speed-results {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🎤 Voice API Comparison Playground</h1>
+
+        <div class="controls">
+            <button id="startBtn" class="start-btn">🎙️ Start Recording</button>
+            <button id="stopBtn" class="stop-btn" disabled>⏹️ Stop Recording</button>
+            <button id="clearBtn" class="clear-btn">🗑️ Clear Results</button>
+        </div>
+
+        <div id="errorContainer"></div>
+
+        <div class="comparison-container">
+            <div class="service-panel">
+                <div class="service-header">
+                    <div class="service-name">🤖 OpenAI Whisper</div>
+                    <div id="openaiStatus" class="status disconnected">Disconnected</div>
+                </div>
+                <div id="openaiTranscript" class="transcript-area"></div>
+                <div id="openaiStats" class="stats">
+                    Words: <span id="openaiWordCount">0</span> |
+                    Chars: <span id="openaiCharCount">0</span> |
+                    Response time: <span id="openaiResponseTime">-</span>ms
+                </div>
+            </div>
+
+            <div class="service-panel">
+                <div class="service-header">
+                    <div class="service-name">🎯 Deepgram Nova</div>
+                    <div id="deepgramStatus" class="status disconnected">Disconnected</div>
+                </div>
+                <div id="deepgramTranscript" class="transcript-area"></div>
+                <div id="deepgramStats" class="stats">
+                    Words: <span id="deepgramWordCount">0</span> |
+                    Chars: <span id="deepgramCharCount">0</span> |
+                    Response time: <span id="deepgramResponseTime">-</span>ms
+                </div>
+            </div>
+
+            <div class="speed-comparison">
+                <h3>⚡ Speed Comparison</h3>
+                <div class="speed-results">
+                    <div class="speed-item">
+                        <div class="speed-value" id="openaiSpeed">--</div>
+                        <div class="speed-label">OpenAI Avg Response Time</div>
+                    </div>
+                    <div class="speed-item">
+                        <div class="speed-value" id="deepgramSpeed">--</div>
+                        <div class="speed-label">Deepgram Avg Response Time</div>
+                    </div>
+                    <div class="speed-item">
+                        <div class="speed-value" id="speedDifference">--</div>
+                        <div class="speed-label">Difference</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class VoiceComparisonApp {
+            constructor() {
+                this.mediaRecorder = null;
+                this.audioChunks = [];
+                this.isRecording = false;
+                this.openaiWs = null;
+                this.deepgramWs = null;
+                this.startTime = null;
+
+                // Stats tracking
+                this.openaiStats = { words: 0, chars: 0, responseTimes: [], transcripts: [] };
+                this.deepgramStats = { words: 0, chars: 0, responseTimes: [], transcripts: [] };
+
+                // Interim handling
+                this.openaiFullTranscript = "";
+                this.deepgramFullTranscript = "";
+                this.deepgramInterimTranscript = "";
+
+                this.init();
+            }
+
+            init() {
+                this.bindEvents();
+            }
+
+            bindEvents() {
+                document.getElementById('startBtn').addEventListener('click', () => this.startRecording());
+                document.getElementById('stopBtn').addEventListener('click', () => this.stopRecording());
+                document.getElementById('clearBtn').addEventListener('click', () => this.clearResults());
+            }
+
+            async startRecording() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            sampleRate: 24000,
+                            channelCount: 1,
+                            echoCancellation: true,
+                            noiseSuppression: true
+                        }
+                    });
+
+                    this.isRecording = true;
+                    this.updateUI();
+
+                    // For Deepgram (WebM/Opus)
+                    this.mediaRecorder = new MediaRecorder(stream, {
+                        mimeType: 'audio/webm;codecs=opus'
+                    });
+
+                    this.mediaRecorder.ondataavailable = (event) => {
+                        if (event.data.size > 0 && this.isRecording) {
+                            this.sendDeepgramChunk(event.data);
+                        }
+                    };
+
+                    this.mediaRecorder.start(100);
+
+                    // For OpenAI (Raw PCM16 24kHz)
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+                    this.source = this.audioContext.createMediaStreamSource(stream);
+                    this.processor = this.audioContext.createScriptProcessor(4096, 1, 1);
+
+                    this.processor.onaudioprocess = (e) => {
+                        if (!this.isRecording) return;
+                        const inputData = e.inputBuffer.getChannelData(0);
+                        const pcm16 = new Int16Array(inputData.length);
+                        for (let i = 0; i < inputData.length; i++) {
+                            const s = Math.max(-1, Math.min(1, inputData[i]));
+                            pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                        }
+                        this.sendOpenAIPCM(pcm16.buffer);
+                    };
+
+                    this.source.connect(this.processor);
+                    this.processor.connect(this.audioContext.destination);
+
+                    this.connectWebSockets();
+                    this.startTime = Date.now();
+
+                    console.log('Recording and Streaming started');
+
+                } catch (error) {
+                    this.isRecording = false;
+                    this.updateUI();
+                    this.showError('Failed to start recording: ' + error.message);
+                }
+            }
+
+            stopRecording() {
+                this.isRecording = false;
+                if (this.mediaRecorder) this.mediaRecorder.stop();
+                if (this.audioContext) this.audioContext.close();
+                this.disconnectWebSockets();
+                this.updateUI();
+            }
+
+            clearResults() {
+                this.openaiFullTranscript = "";
+                this.deepgramFullTranscript = "";
+                this.deepgramInterimTranscript = "";
+                document.getElementById('openaiTranscript').textContent = '';
+                document.getElementById('deepgramTranscript').textContent = '';
+                this.openaiStats = { words: 0, chars: 0, responseTimes: [], transcripts: [] };
+                this.deepgramStats = { words: 0, chars: 0, responseTimes: [], transcripts: [] };
+                this.updateStats();
+                this.updateSpeedComparison();
+            }
+
+            connectWebSockets() {
+                // OpenAI
+                this.openaiWs = new WebSocket(`ws://${window.location.host}/ws?service=openai`);
+                this.openaiWs.onopen = () => {
+                    document.getElementById('openaiStatus').textContent = 'Connected';
+                    document.getElementById('openaiStatus').className = 'status connected';
+                    this.openaiWs.send('start');
+                };
+                this.openaiWs.onmessage = (event) => this.handleOpenAIMessage(event);
+                this.openaiWs.onclose = () => {
+                    document.getElementById('openaiStatus').textContent = 'Disconnected';
+                    document.getElementById('openaiStatus').className = 'status disconnected';
+                };
+                this.openaiWs.onerror = (e) => console.error('OpenAI WS Error', e);
+
+                // Deepgram
+                this.deepgramWs = new WebSocket(`ws://${window.location.host}/ws?service=deepgram`);
+                this.deepgramWs.onopen = () => {
+                    document.getElementById('deepgramStatus').textContent = 'Connected';
+                    document.getElementById('deepgramStatus').className = 'status connected';
+                    this.deepgramWs.send('start');
+                };
+                this.deepgramWs.onmessage = (event) => this.handleDeepgramMessage(event);
+                this.deepgramWs.onclose = () => {
+                    document.getElementById('deepgramStatus').textContent = 'Disconnected';
+                    document.getElementById('deepgramStatus').className = 'status disconnected';
+                };
+                this.deepgramWs.onerror = (e) => console.error('Deepgram WS Error', e);
+            }
+
+            disconnectWebSockets() {
+                if (this.openaiWs) {
+                    if (this.openaiWs.readyState === WebSocket.OPEN) this.openaiWs.send('stop');
+                    this.openaiWs.close();
+                }
+                if (this.deepgramWs) {
+                    if (this.deepgramWs.readyState === WebSocket.OPEN) this.deepgramWs.send('stop');
+                    this.deepgramWs.close();
+                }
+            }
+
+            async sendDeepgramChunk(blob) {
+                if (this.deepgramWs && this.deepgramWs.readyState === WebSocket.OPEN) {
+                    const buffer = await blob.arrayBuffer();
+                    this.deepgramWs.send(buffer);
+                }
+            }
+
+            sendOpenAIPCM(buffer) {
+                if (this.openaiWs && this.openaiWs.readyState === WebSocket.OPEN) {
+                    this.openaiWs.send(buffer);
+                }
+            }
+
+            handleOpenAIMessage(event) {
+                const data = JSON.parse(event.data);
+                console.log('%c[OpenAI Stream]', 'color: #3498db; font-weight: bold', data);
+
+                if (data.type === 'transcript' && data.text) {
+                    const elapsed = Date.now() - this.startTime;
+                    this.openaiStats.responseTimes.push(elapsed);
+
+                    this.openaiFullTranscript += data.text + " ";
+                    const area = document.getElementById('openaiTranscript');
+                    area.innerHTML = `<span class="transcript-final">${this.openaiFullTranscript}</span><span class="cursor"></span>`;
+                    this.scrollToBottom(area);
+
+                    this.updateOpenAIStats(data.text);
+                } else if (data.type === 'error') {
+                    console.error('[OpenAI Error]', data.message);
+                    this.showError('OpenAI: ' + data.message);
+                }
+            }
+
+            handleDeepgramMessage(event) {
+                const data = JSON.parse(event.data);
+                console.log('%c[Deepgram Stream]', 'color: #e67e22; font-weight: bold', data);
+
+                if (data.type === 'transcript' && data.is_final && data.text) {
+                    const elapsed = Date.now() - this.startTime;
+                    this.deepgramStats.responseTimes.push(elapsed);
+
+                    this.deepgramFullTranscript += data.text + " ";
+                    const area = document.getElementById('deepgramTranscript');
+                    area.innerHTML = `<span class="transcript-final">${this.deepgramFullTranscript}</span><span class="cursor"></span>`;
+                    this.scrollToBottom(area);
+
+                    this.updateDeepgramStats(data.text);
+                } else if (data.type === 'error') {
+                    console.error('[Deepgram Error]', data.message);
+                    this.showError('Deepgram: ' + data.message);
+                }
+            }
+
+            scrollToBottom(element) {
+                element.scrollTop = element.scrollHeight;
+            }
+
+            updateOpenAIStats(text) {
+                this.openaiStats.words += text.split(/\s+/).filter(w => w.length > 0).length;
+                this.openaiStats.chars += text.length;
+                this.updateStats();
+            }
+
+            updateDeepgramStats(text) {
+                this.deepgramStats.words += text.split(/\s+/).filter(w => w.length > 0).length;
+                this.deepgramStats.chars += text.length;
+                this.updateStats();
+            }
+
+            updateStats() {
+                document.getElementById('openaiWordCount').textContent = this.openaiStats.words;
+                document.getElementById('openaiCharCount').textContent = this.openaiStats.chars;
+                document.getElementById('deepgramWordCount').textContent = this.deepgramStats.words;
+                document.getElementById('deepgramCharCount').textContent = this.deepgramStats.chars;
+
+                const openaiAvg = this.getAverage(this.openaiStats.responseTimes);
+                const deepgramAvg = this.getAverage(this.deepgramStats.responseTimes);
+
+                document.getElementById('openaiResponseTime').textContent = openaiAvg;
+                document.getElementById('deepgramResponseTime').textContent = deepgramAvg;
+                this.updateSpeedComparison();
+            }
+
+            getAverage(arr) {
+                if (arr.length === 0) return 0;
+                return Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
+            }
+
+            updateSpeedComparison() {
+                const openaiAvg = this.getAverage(this.openaiStats.responseTimes);
+                const deepgramAvg = this.getAverage(this.deepgramStats.responseTimes);
+
+                document.getElementById('openaiSpeed').textContent = openaiAvg ? `${openaiAvg}ms` : '--';
+                document.getElementById('deepgramSpeed').textContent = deepgramAvg ? `${deepgramAvg}ms` : '--';
+
+                if (openaiAvg && deepgramAvg) {
+                    const diff = openaiAvg - deepgramAvg;
+                    const diffText = diff > 0 ? `+${diff}ms` : `${diff}ms`;
+                    const diffColor = diff > 0 ? '#f44336' : '#4CAF50';
+                    document.getElementById('speedDifference').textContent = diffText;
+                    document.getElementById('speedDifference').style.color = diffColor;
+                } else {
+                    document.getElementById('speedDifference').textContent = '--';
+                }
+            }
+
+            updateUI() {
+                document.getElementById('startBtn').disabled = this.isRecording;
+                document.getElementById('stopBtn').disabled = !this.isRecording;
+            }
+
+            showError(message) {
+                const container = document.getElementById('errorContainer');
+                const div = document.createElement('div');
+                div.className = 'error';
+                div.textContent = message;
+                container.appendChild(div);
+                setTimeout(() => div.remove(), 5000);
+            }
+        }
+
+        window.addEventListener('load', () => new VoiceComparisonApp());
+    </script>
+</body>
+
+</html>
